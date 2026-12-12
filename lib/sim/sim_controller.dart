@@ -864,7 +864,8 @@ class SimController extends ChangeNotifier {
 
     if (action.id == 'callAbbu') {
       final beforeK6 = !_state.flagsShown.contains('hurryToCar');
-      final currentLine = _lineStarted &&
+      final currentLine =
+          _lineStarted &&
               currentNode.id == 'N03' &&
               currentNode.lines[_state.lineIndex].redFlagId == 'hurryToCar'
           ? true
@@ -1161,17 +1162,12 @@ class SimController extends ChangeNotifier {
           _state.flags.contains('askedCodeWord')) {
         _eventScores['E2'] = 10;
       } else if (_state.route == 'guardEarly') {
-        _eventScores['E2'] = _state.timeline.any(
-          (entry) => entry.nodeId == 'N04',
-        )
-            ? 5
-            : 10;
+        _eventScores['E2'] =
+            _state.timeline.any((entry) => entry.nodeId == 'N04') ? 5 : 10;
       }
     } else if (_state.route == 'guardEarly' &&
         (_state.dimPossible['safety'] ?? 0) > 0) {
-      _eventScores['E2'] = _state.timeline.any(
-        (entry) => entry.nodeId == 'N04',
-      )
+      _eventScores['E2'] = _state.timeline.any((entry) => entry.nodeId == 'N04')
           ? 5
           : 10;
     }
