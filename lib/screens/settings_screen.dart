@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../core/life_theme.dart';
 import '../state/app_state.dart';
+import '../state/story_voice.dart';
 import '../widgets/life_widgets.dart';
 import 'home_screen.dart';
 
@@ -62,6 +63,24 @@ class SettingsScreen extends StatelessWidget {
                           ),
                           value: state.soundOn,
                           onChanged: state.setSound,
+                        ),
+                        const Divider(height: 1),
+                        SwitchListTile(
+                          secondary: const Icon(
+                            Icons.record_voice_over_rounded,
+                          ),
+                          title: const Text(
+                            'Read stories aloud',
+                            style: TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          subtitle: const Text(
+                            'Dost and the story speak with the phone\'s voice',
+                          ),
+                          value: state.voiceOn,
+                          onChanged: (value) {
+                            if (!value) StoryVoice.instance.stop();
+                            state.setVoice(value);
+                          },
                         ),
                         const Divider(height: 1),
                         SwitchListTile(

@@ -141,6 +141,7 @@ class HudButton extends StatelessWidget {
     required this.onPressed,
     this.badge,
     this.color = LifeColors.teal,
+    this.size = 46,
   });
 
   final IconData icon;
@@ -148,6 +149,7 @@ class HudButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final String? badge;
   final Color color;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -159,7 +161,7 @@ class HudButton extends StatelessWidget {
         excludeSemantics: true,
         child: _Pressable(
           onTap: onPressed,
-          child: CandyIcon(icon: icon, color: color, size: 46),
+          child: CandyIcon(icon: icon, color: color, size: size),
         ),
       ),
     );

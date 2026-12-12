@@ -8,6 +8,7 @@ import '../core/motion.dart';
 import '../data/expanded_scenarios.dart';
 import '../models/story.dart';
 import '../state/app_state.dart';
+import '../state/story_voice.dart';
 import '../widgets/life_widgets.dart';
 import '../widgets/body_safety_activity.dart';
 import '../widgets/scene/game_ui.dart';
@@ -69,6 +70,19 @@ class ScenarioIntroScreen extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                 ],
+                HudButton(
+                  icon: Icons.volume_up_rounded,
+                  tooltip: state.tr('Read aloud', 'پڑھ کر سنائیں'),
+                  color: LifeColors.green,
+                  onPressed: () => StoryVoice.instance.speak([
+                    VoiceLine(story.title.get(ur), VoiceRole.narrator),
+                    ...splitVoiceLines(
+                      story.description.get(ur),
+                      VoiceRole.narrator,
+                    ),
+                  ], urdu: ur),
+                ),
+                const SizedBox(width: 8),
                 HudButton(
                   icon: Icons.support_agent_rounded,
                   tooltip: state.tr('Get help', 'مدد لیں'),
@@ -243,6 +257,7 @@ class ScenarioIntroScreen extends StatelessWidget {
                         context.push('/paywall');
                         return;
                       }
+                      StoryVoice.instance.stop();
                       await state.startScenario(story.id);
                       if (context.mounted) context.go('/story');
                     },
@@ -325,7 +340,81 @@ class _SimulationScreenState extends State<SimulationScreen> {
   @override
   void dispose() {
     textController.dispose();
+    StoryVoice.instance.stop();
     super.dispose();
+  }
+
+  /// What Dost and the story say on this scene, ready for the voice.
+  List<VoiceLine> _voiceLines(StoryStep step, AppState state) {
+    final ur = state.isUrdu;
+    final base = step.speaker.en == 'Dost'
+        ? VoiceRole.guide
+        : VoiceRole.narrator;
+    final lines = splitVoiceLines(step.text.get(ur), base);
+    if (step.kind == StoryKind.choice || step.kind == StoryKind.multiChoice) {
+      lines.add(
+        VoiceLine(
+          step.kind == StoryKind.choice
+              ? state.tr('What would you do?', 'آپ کیا کریں گے؟')
+              : state.tr('Pick all that are safe.', 'سب محفوظ چنیں۔'),
+          VoiceRole.guide,
+        ),
+      );
+      for (final (index, choice) in step.choices.indexed) {
+        lines.add(
+          VoiceLine(
+            '${String.fromCharCode(65 + index)}. ${choice.text.get(ur)}',
+            VoiceRole.child,
+          ),
+        );
+      }
+    }
+    return lines;
+  }
+
+  void _readStep(StoryStep step, {bool force = false}) {
+    final state = context.read<AppState>();
+    if (!state.voiceOn && !force) return;
+    StoryVoice.instance.speak(_voiceLines(step, state), urdu: state.isUrdu);
+  }
+
+  void _readCoaching(AppState state) {
+    final text = state.coaching;
+    if (!state.voiceOn || text == null) return;
+    StoryVoice.instance.speak([
+      VoiceLine(
+        state.tr('Let’s think again.', 'آئیے دوبارہ سوچیں۔'),
+        VoiceRole.guide,
+      ),
+      ...splitVoiceLines(text, VoiceRole.guide),
+    ], urdu: state.isUrdu);
+  }
+
+  Future<void> _toggleVoice(AppState state, StoryStep step) async {
+    final on = !state.voiceOn;
+    await state.setVoice(on);
+    if (!mounted) return;
+    if (on) {
+      _readStep(step);
+    } else {
+      StoryVoice.instance.stop();
+    }
+  }
+
+  void _replay(AppState state, StoryStep step) {
+    _readStep(step, force: true);
+    if (!StoryVoice.instance.available.value) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            state.tr(
+              'This phone has no voice for this language yet. A grown-up can add one in the phone’s text-to-speech settings.',
+              'اس فون میں اس زبان کی آواز ابھی نہیں ہے۔ کوئی بڑا فون کی ٹیکسٹ ٹو اسپیچ سیٹنگز میں شامل کر سکتا ہے۔',
+            ),
+          ),
+        ),
+      );
+    }
   }
 
   void _resetForStep(StoryStep step) {
@@ -365,6 +454,7 @@ class _SimulationScreenState extends State<SimulationScreen> {
     if (celebrating) return;
     final reduceMotion = _calm;
     if (choice.quality == ChoiceQuality.best) {
+      StoryVoice.instance.stop();
       setState(() {
         celebrating = true;
         pickedId = choice.id;
@@ -387,6 +477,7 @@ class _SimulationScreenState extends State<SimulationScreen> {
       pickedState = ChoiceTileState.wrong;
       feedbackKey += 1;
     });
+    _readCoaching(state);
   }
 
   Future<void> _finishWithCelebration(
@@ -423,7 +514,12 @@ class _SimulationScreenState extends State<SimulationScreen> {
         ),
       );
     }
-    if (interactionStepId != step.id) _resetForStep(step);
+    if (interactionStepId != step.id) {
+      _resetForStep(step);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && interactionStepId == step.id) _readStep(step);
+      });
+    }
     _precacheNext(story, state.activeStepIndex);
     if (step.kind == StoryKind.terminal && celebratedTerminalId != step.id) {
       celebratedTerminalId = step.id;
@@ -629,6 +725,13 @@ class _SimulationScreenState extends State<SimulationScreen> {
               isGuide: isGuide,
               color: story.color,
               reduceMotion: reduceMotion,
+              voiceOn: state.voiceOn,
+              replayLabel: state.tr('Read it again', 'دوبارہ سنیں'),
+              voiceLabel: state.voiceOn
+                  ? state.tr('Turn voice off', 'آواز بند کریں')
+                  : state.tr('Turn voice on', 'آواز چلائیں'),
+              onReplay: () => _replay(state, step),
+              onToggleVoice: () => _toggleVoice(state, step),
               child: TypewriterText(
                 key: ValueKey('text-${step.id}-$ur'),
                 text: step.text.get(ur),
@@ -1071,6 +1174,7 @@ class _SimulationScreenState extends State<SimulationScreen> {
 
   Future<void> _pause(BuildContext context) async {
     final state = context.read<AppState>();
+    StoryVoice.instance.stop();
     final leave = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -1106,6 +1210,11 @@ class _DialogueBubble extends StatelessWidget {
     required this.color,
     required this.reduceMotion,
     required this.child,
+    required this.voiceOn,
+    required this.replayLabel,
+    required this.voiceLabel,
+    required this.onReplay,
+    required this.onToggleVoice,
   });
 
   final String speaker;
@@ -1113,6 +1222,11 @@ class _DialogueBubble extends StatelessWidget {
   final Color color;
   final bool reduceMotion;
   final Widget child;
+  final bool voiceOn;
+  final String replayLabel;
+  final String voiceLabel;
+  final VoidCallback onReplay;
+  final VoidCallback onToggleVoice;
 
   @override
   Widget build(BuildContext context) {
@@ -1145,6 +1259,37 @@ class _DialogueBubble extends StatelessWidget {
           start: 14,
           top: 0,
           child: SpeakerPlate(name: speaker, isGuide: isGuide, color: color),
+        ),
+        PositionedDirectional(
+          end: 10,
+          top: 0,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ValueListenableBuilder<bool>(
+                valueListenable: StoryVoice.instance.speaking,
+                builder: (context, speaking, _) => HudButton(
+                  icon: speaking
+                      ? Icons.graphic_eq_rounded
+                      : Icons.replay_rounded,
+                  tooltip: replayLabel,
+                  color: LifeColors.blue,
+                  size: 38,
+                  onPressed: onReplay,
+                ),
+              ),
+              const SizedBox(width: 6),
+              HudButton(
+                icon: voiceOn
+                    ? Icons.volume_up_rounded
+                    : Icons.volume_off_rounded,
+                tooltip: voiceLabel,
+                color: voiceOn ? LifeColors.green : const Color(0xFF9AA8B8),
+                size: 38,
+                onPressed: onToggleVoice,
+              ),
+            ],
+          ),
         ),
       ],
     );

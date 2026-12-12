@@ -28,7 +28,8 @@ extensions.configure<ApplicationExtension> {
 
     defaultConfig {
         applicationId = "com.fyp.lifeiq"
-        minSdk = maxOf(flutter.minSdkVersion, 23)
+        // flutter_tts needs Android 7.0 (API 24) or newer.
+        minSdk = maxOf(flutter.minSdkVersion, 24)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
