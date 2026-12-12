@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+/// Rounded, child-friendly body font bundled in assets/fonts (SIL OFL).
+const lifeBodyFont = 'Nunito';
+
+/// Chunky display font for titles and big buttons (SIL OFL).
+const lifeDisplayFont = 'Baloo2';
+
 abstract final class LifeColors {
   static const teal = Color(0xFF177E78);
   static const tealDark = Color(0xFF0D5F5A);
@@ -13,6 +19,11 @@ abstract final class LifeColors {
   static const sky = Color(0xFFDCEEFF);
   static const purple = Color(0xFF7165A8);
   static const hint = Color(0xFF4A5A70);
+  static const orange = Color(0xFFFF9F43);
+  static const pink = Color(0xFFFF6FA5);
+  static const blue = Color(0xFF3FA7F5);
+  static const lilac = Color(0xFFA78BFA);
+  static const gold = Color(0xFFFFB400);
 }
 
 const lifeSystemUiOverlay = SystemUiOverlayStyle(
@@ -25,7 +36,7 @@ const lifeSystemUiOverlay = SystemUiOverlayStyle(
 );
 
 ThemeData buildLifeTheme() {
-  const navyStyle = TextStyle(color: LifeColors.navy);
+  const navyStyle = TextStyle(fontFamily: lifeBodyFont, color: LifeColors.navy);
   final scheme = ColorScheme.fromSeed(
     seedColor: LifeColors.teal,
     brightness: Brightness.light,
@@ -42,6 +53,7 @@ ThemeData buildLifeTheme() {
     useMaterial3: true,
     brightness: Brightness.light,
     colorScheme: scheme,
+    fontFamily: lifeBodyFont,
   );
   return base.copyWith(
     scaffoldBackgroundColor: LifeColors.cream,
@@ -51,38 +63,44 @@ ThemeData buildLifeTheme() {
         .apply(
           bodyColor: LifeColors.navy,
           displayColor: LifeColors.navy,
-          fontFamily: 'sans-serif',
+          fontFamily: lifeBodyFont,
         )
         .copyWith(
           headlineLarge: const TextStyle(
+            fontFamily: lifeDisplayFont,
             fontSize: 34,
             fontWeight: FontWeight.w900,
             height: 1.05,
             color: LifeColors.navy,
           ),
           headlineMedium: const TextStyle(
+            fontFamily: lifeDisplayFont,
             fontSize: 28,
             fontWeight: FontWeight.w900,
             color: LifeColors.navy,
           ),
           titleLarge: const TextStyle(
+            fontFamily: lifeDisplayFont,
             fontSize: 22,
             fontWeight: FontWeight.w800,
             color: LifeColors.navy,
           ),
           bodyLarge: const TextStyle(
+            fontFamily: lifeBodyFont,
             fontSize: 18,
             height: 1.42,
             fontWeight: FontWeight.w500,
             color: LifeColors.navy,
           ),
           bodyMedium: const TextStyle(
+            fontFamily: lifeBodyFont,
             fontSize: 16,
             height: 1.35,
             fontWeight: FontWeight.w500,
             color: LifeColors.navy,
           ),
           labelLarge: const TextStyle(
+            fontFamily: lifeBodyFont,
             fontSize: 17,
             fontWeight: FontWeight.w800,
             color: LifeColors.navy,
@@ -94,6 +112,7 @@ ThemeData buildLifeTheme() {
       elevation: 0,
       iconTheme: IconThemeData(color: LifeColors.navy),
       titleTextStyle: TextStyle(
+        fontFamily: lifeBodyFont,
         fontSize: 20,
         fontWeight: FontWeight.w800,
         color: LifeColors.navy,
@@ -107,6 +126,7 @@ ThemeData buildLifeTheme() {
         backgroundColor: LifeColors.teal,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         textStyle: const TextStyle(
+          fontFamily: lifeBodyFont,
           fontSize: 17,
           fontWeight: FontWeight.w800,
           color: Colors.white,
@@ -120,6 +140,7 @@ ThemeData buildLifeTheme() {
         side: const BorderSide(color: LifeColors.teal, width: 1.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         textStyle: const TextStyle(
+          fontFamily: lifeBodyFont,
           fontSize: 16,
           fontWeight: FontWeight.w800,
           color: LifeColors.navy,
@@ -129,7 +150,10 @@ ThemeData buildLifeTheme() {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: LifeColors.tealDark,
-        textStyle: const TextStyle(fontWeight: FontWeight.w800),
+        textStyle: const TextStyle(
+          fontFamily: lifeBodyFont,
+          fontWeight: FontWeight.w800,
+        ),
       ),
     ),
     cardTheme: CardThemeData(
@@ -142,6 +166,7 @@ ThemeData buildLifeTheme() {
       textColor: LifeColors.navy,
       iconColor: LifeColors.navy,
       titleTextStyle: TextStyle(
+        fontFamily: lifeBodyFont,
         fontSize: 16,
         fontWeight: FontWeight.w700,
         color: LifeColors.navy,
@@ -151,6 +176,7 @@ ThemeData buildLifeTheme() {
       behavior: SnackBarBehavior.floating,
       backgroundColor: LifeColors.navy,
       contentTextStyle: TextStyle(
+        fontFamily: lifeBodyFont,
         color: LifeColors.cream,
         fontSize: 16,
         fontWeight: FontWeight.w600,
@@ -170,12 +196,22 @@ ThemeData buildLifeTheme() {
       suffixIconColor: LifeColors.navy,
       labelStyle: navyStyle,
       floatingLabelStyle: const TextStyle(
+        fontFamily: lifeBodyFont,
         color: LifeColors.tealDark,
         fontWeight: FontWeight.w700,
       ),
-      hintStyle: const TextStyle(color: LifeColors.hint),
-      helperStyle: const TextStyle(color: LifeColors.hint),
-      counterStyle: const TextStyle(color: LifeColors.hint),
+      hintStyle: const TextStyle(
+        fontFamily: lifeBodyFont,
+        color: LifeColors.hint,
+      ),
+      helperStyle: const TextStyle(
+        fontFamily: lifeBodyFont,
+        color: LifeColors.hint,
+      ),
+      counterStyle: const TextStyle(
+        fontFamily: lifeBodyFont,
+        color: LifeColors.hint,
+      ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(18),
         borderSide: BorderSide.none,

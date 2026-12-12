@@ -214,12 +214,16 @@ class _StoryStageState extends State<StoryStage>
   );
 
   Widget _paintedFallback() => CustomPaint(
-    painter: _StoryPainter(scene: widget.scene, character: widget.character),
+    painter: StoryScenePainter(
+      scene: widget.scene,
+      character: widget.character,
+    ),
   );
 }
 
-class _StoryPainter extends CustomPainter {
-  _StoryPainter({required this.scene, required this.character});
+/// Code-drawn fallback scene used when a step has no illustration.
+class StoryScenePainter extends CustomPainter {
+  const StoryScenePainter({required this.scene, required this.character});
   final String scene;
   final String character;
 
@@ -410,7 +414,7 @@ class _StoryPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _StoryPainter oldDelegate) =>
+  bool shouldRepaint(covariant StoryScenePainter oldDelegate) =>
       oldDelegate.scene != scene || oldDelegate.character != character;
 }
 

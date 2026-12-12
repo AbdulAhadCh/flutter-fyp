@@ -20,6 +20,9 @@ class AppState extends ChangeNotifier {
   String avatar = 'boy';
   bool isUrdu = false;
   bool soundOn = true;
+
+  /// Read story text aloud with the phone's text-to-speech voice.
+  bool voiceOn = true;
   bool reduceMotion = false;
   SubscriptionState subscription = SubscriptionState.free;
   int coins = 40;
@@ -69,6 +72,7 @@ class AppState extends ChangeNotifier {
     avatar = _prefs!.getString('avatar') ?? 'boy';
     isUrdu = _prefs!.getBool('urdu') ?? false;
     soundOn = _prefs!.getBool('sound') ?? true;
+    voiceOn = _prefs!.getBool('voice') ?? true;
     reduceMotion = _prefs!.getBool('reduceMotion') ?? false;
     subscription =
         SubscriptionState.values[_prefs!.getInt('subscription') ?? 0];
@@ -162,6 +166,11 @@ class AppState extends ChangeNotifier {
 
   Future<void> setSound(bool value) async {
     soundOn = value;
+    await _save();
+  }
+
+  Future<void> setVoice(bool value) async {
+    voiceOn = value;
     await _save();
   }
 
@@ -542,6 +551,7 @@ class AppState extends ChangeNotifier {
     avatar = 'boy';
     isUrdu = false;
     soundOn = true;
+    voiceOn = true;
     reduceMotion = false;
     subscription = SubscriptionState.free;
     coins = 40;
@@ -568,6 +578,7 @@ class AppState extends ChangeNotifier {
       prefs.setString('avatar', avatar),
       prefs.setBool('urdu', isUrdu),
       prefs.setBool('sound', soundOn),
+      prefs.setBool('voice', voiceOn),
       prefs.setBool('reduceMotion', reduceMotion),
       prefs.setInt('subscription', subscription.index),
       prefs.setInt('coins', coins),
