@@ -36,233 +36,221 @@ class ScenarioIntroScreen extends StatelessWidget {
     final ur = state.isUrdu;
     final reduceMotion = reduceMotionOf(context);
     final firstStep = story.steps.first;
-    final media = MediaQuery.of(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: _sceneOverlay,
       child: Scaffold(
         backgroundColor: const Color(0xFF0B1A2E),
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            SceneBackdrop(
-              scene: firstStep.scene,
-              character: firstStep.character,
-              speaker: story.title.get(ur),
-              imageAsset: story.coverImageAsset ?? firstStep.imageAsset,
-              reduceMotion: reduceMotion,
-              tint: story.color,
-            ),
-            const SceneScrims(),
-            if (!reduceMotion) const SceneSparkles(count: 10),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                  child: Row(
-                    children: [
-                      HudButton(
-                        icon: Icons.arrow_back_rounded,
-                        tooltip: state.tr('Back', 'واپس'),
-                        onPressed: () => context.canPop()
-                            ? context.pop()
-                            : context.go('/home'),
-                      ),
-                      const Spacer(),
-                      if (locked) ...[
-                        const Pill(
-                          icon: Icons.lock_rounded,
-                          label: 'Premium',
-                          color: LifeColors.yellow,
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      HudButton(
-                        icon: Icons.help_outline_rounded,
-                        tooltip: state.tr('Get help', 'مدد لیں'),
-                        onPressed: () => showHelpSheet(context),
-                      ),
-                    ],
+        body: SceneLayout(
+          reduceMotion: reduceMotion,
+          backdrop: SceneBackdrop(
+            scene: firstStep.scene,
+            character: firstStep.character,
+            imageAsset: story.coverImageAsset ?? firstStep.imageAsset,
+            reduceMotion: reduceMotion,
+            tint: story.color,
+          ),
+          hud: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            child: Row(
+              children: [
+                HudButton(
+                  icon: Icons.arrow_back_rounded,
+                  tooltip: state.tr('Back', 'واپس'),
+                  color: LifeColors.coral,
+                  onPressed: () =>
+                      context.canPop() ? context.pop() : context.go('/home'),
+                ),
+                const Spacer(),
+                if (locked) ...[
+                  const Pill(
+                    icon: Icons.lock_rounded,
+                    label: 'Premium',
+                    color: LifeColors.yellow,
                   ),
+                  const SizedBox(width: 8),
+                ],
+                HudButton(
+                  icon: Icons.support_agent_rounded,
+                  tooltip: state.tr('Get help', 'مدد لیں'),
+                  color: LifeColors.purple,
+                  onPressed: () => showHelpSheet(context),
                 ),
-              ),
+              ],
             ),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: 720,
-                  maxHeight: media.size.height * .66,
-                ),
-                child: SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                    child: GlassPanel(
-                      padding: EdgeInsets.zero,
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          mainAxisSize: MainAxisSize.min,
+          ),
+          picture: ScenePicture(
+            scene: firstStep.scene,
+            character: firstStep.character,
+            label: '${story.title.get(ur)} story picture',
+            imageAsset: story.coverImageAsset ?? firstStep.imageAsset,
+            reduceMotion: reduceMotion,
+            tint: story.color,
+          ),
+          panel: GlassPanel(
+            padding: EdgeInsets.zero,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
                           children: [
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 6,
+                            Flexible(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: story.color,
+                                  borderRadius: BorderRadius.circular(99),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      story.icon,
+                                      size: 16,
+                                      color: Colors.white,
                                     ),
-                                    decoration: BoxDecoration(
-                                      color: story.color,
-                                      borderRadius: BorderRadius.circular(99),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          story.icon,
-                                          size: 16,
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        story.category.get(ur),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
                                           color: Colors.white,
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 13,
                                         ),
-                                        const SizedBox(width: 6),
-                                        Flexible(
-                                          child: Text(
-                                            story.category.get(ur),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontWeight: FontWeight.w900,
-                                              fontSize: 13,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
+                                      ),
                                     ),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Text(
-                                  ur
-                                      ? '${story.steps.length} مناظر'
-                                      : '${story.steps.length} scenes',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    color: LifeColors.hint,
-                                  ),
-                                ),
-                              ],
-                            ).entrance(context),
-                            const SizedBox(height: 12),
-                            Text(
-                              story.title.get(ur),
-                              style: Theme.of(context).textTheme.headlineLarge,
-                            ).entrance(context, index: 1),
-                            const SizedBox(height: 8),
-                            Text(
-                              story.description.get(ur),
-                              style: Theme.of(context).textTheme.bodyLarge,
-                            ).entrance(context, index: 2),
-                            const SizedBox(height: 16),
-                            Text(
-                              ur ? 'آپ مشق کریں گے' : 'You will practise',
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
-                            const SizedBox(height: 10),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: story.practice
-                                  .asMap()
-                                  .entries
-                                  .map(
-                                    (entry) => _PracticeChip(
-                                      text: entry.value.get(ur),
-                                    ).entrance(context, index: entry.key + 3),
-                                  )
-                                  .toList(),
-                            ),
-                            const SizedBox(height: 14),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Icon(
-                                  Icons.favorite_rounded,
-                                  color: LifeColors.coral,
-                                  size: 20,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    state.tr(
-                                      'Try this story with a grown-up. You can pause, leave, or open Help at any time. This is practice—not a test of real-life safety.',
-                                      'یہ کہانی کسی بڑے کے ساتھ آزمائیں۔ آپ کسی بھی وقت رک سکتے، نکل سکتے یا مدد کھول سکتے ہیں۔ یہ مشق ہے، حقیقی حفاظت کا امتحان نہیں۔',
-                                    ),
-                                    style: const TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: LifeColors.hint,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 18),
-                            ChunkyButton(
-                              color: locked
-                                  ? LifeColors.purple
-                                  : LifeColors.teal,
-                              icon: locked
-                                  ? Icons.lock_open_rounded
-                                  : Icons.play_arrow_rounded,
-                              label: locked
-                                  ? state.tr(
-                                      'Ask a grown-up to unlock',
-                                      'کھولنے کے لیے بڑے سے پوچھیں',
-                                    )
-                                  : (ur ? 'کہانی شروع کریں' : 'Start story'),
-                              onPressed: () async {
-                                if (locked) {
-                                  context.push('/paywall');
-                                  return;
-                                }
-                                await state.startScenario(story.id);
-                                if (context.mounted) context.go('/story');
-                              },
-                            ),
-                            if (id == 's3') ...[
-                              const SizedBox(height: 10),
-                              OutlinedButton.icon(
-                                onPressed: () => context.push('/sim/s3'),
-                                icon: const Icon(Icons.route_rounded),
-                                label: Text(
-                                  ur
-                                      ? 'سمولیٹر کے طور پر کھیلیں'
-                                      : 'Play as simulator',
+                                  ],
                                 ),
                               ),
-                            ],
-                            TextButton.icon(
-                              onPressed: () => showHelpSheet(context),
-                              icon: const Icon(Icons.support_agent_rounded),
-                              label: Text(
-                                ur ? 'ابھی مدد چاہیے؟' : 'Need help now?',
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              ur
+                                  ? '${story.steps.length} مناظر'
+                                  : '${story.steps.length} scenes',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: LifeColors.hint,
+                              ),
+                            ),
+                          ],
+                        ).entrance(context),
+                        const SizedBox(height: 12),
+                        Text(
+                          story.title.get(ur),
+                          style: Theme.of(context).textTheme.headlineLarge,
+                        ).entrance(context, index: 1),
+                        const SizedBox(height: 8),
+                        Text(
+                          story.description.get(ur),
+                          style: Theme.of(context).textTheme.bodyLarge,
+                        ).entrance(context, index: 2),
+                        const SizedBox(height: 16),
+                        Text(
+                          ur ? 'آپ مشق کریں گے' : 'You will practise',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: story.practice
+                              .asMap()
+                              .entries
+                              .map(
+                                (entry) => _PracticeChip(
+                                  text: entry.value.get(ur),
+                                ).entrance(context, index: entry.key + 3),
+                              )
+                              .toList(),
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.favorite_rounded,
+                              color: LifeColors.coral,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                state.tr(
+                                  'Try this story with a grown-up. You can pause, leave, or open Help at any time. This is practice—not a test of real-life safety.',
+                                  'یہ کہانی کسی بڑے کے ساتھ آزمائیں۔ آپ کسی بھی وقت رک سکتے، نکل سکتے یا مدد کھول سکتے ہیں۔ یہ مشق ہے، حقیقی حفاظت کا امتحان نہیں۔',
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: LifeColors.hint,
+                                ),
                               ),
                             ),
                           ],
                         ),
-                      ),
+                        if (id == 's3') ...[
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            onPressed: () => context.push('/sim/s3'),
+                            icon: const Icon(Icons.route_rounded),
+                            label: Text(
+                              ur
+                                  ? 'سمولیٹر کے طور پر کھیلیں'
+                                  : 'Play as simulator',
+                            ),
+                          ),
+                        ],
+                        TextButton.icon(
+                          onPressed: () => showHelpSheet(context),
+                          icon: const Icon(Icons.support_agent_rounded),
+                          label: Text(
+                            ur ? 'ابھی مدد چاہیے؟' : 'Need help now?',
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+                  child: ChunkyButton(
+                    color: locked ? LifeColors.purple : LifeColors.teal,
+                    icon: locked
+                        ? Icons.lock_open_rounded
+                        : Icons.play_arrow_rounded,
+                    label: locked
+                        ? state.tr(
+                            'Ask a grown-up to unlock',
+                            'کھولنے کے لیے بڑے سے پوچھیں',
+                          )
+                        : (ur ? 'کہانی شروع کریں' : 'Start story'),
+                    onPressed: () async {
+                      if (locked) {
+                        context.push('/paywall');
+                        return;
+                      }
+                      await state.startScenario(story.id);
+                      if (context.mounted) context.go('/story');
+                    },
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -446,7 +434,6 @@ class _SimulationScreenState extends State<SimulationScreen> {
     final ur = state.isUrdu;
     final reduceMotion = reduceMotionOf(context);
     final isGuide = step.speaker.en == 'Dost';
-    final media = MediaQuery.of(context);
     final showAnswers = textDone || reduceMotion;
 
     return HomeFirstBackScope(
@@ -455,32 +442,48 @@ class _SimulationScreenState extends State<SimulationScreen> {
         child: Scaffold(
           backgroundColor: const Color(0xFF0B1A2E),
           resizeToAvoidBottomInset: true,
-          body: Stack(
-            fit: StackFit.expand,
-            children: [
-              SceneBackdrop(
-                scene: step.scene,
-                character: step.character,
-                speaker: step.speaker.get(ur),
-                imageAsset: step.imageAsset,
-                reduceMotion: reduceMotion,
-                tint: story.color,
-                onTap: () => setState(() => panelHidden = !panelHidden),
-              ),
-              const SceneScrims(),
-              if (!reduceMotion && isGuide) const SceneSparkles(),
-              _hud(context, state, story, reduceMotion),
-              _storyPanel(
-                context,
-                state,
-                story,
-                step,
-                media,
-                isGuide: isGuide,
-                showAnswers: showAnswers,
-                reduceMotion: reduceMotion,
-              ),
-              if (panelHidden) _showPanelPill(state),
+          body: SceneLayout(
+            reduceMotion: reduceMotion,
+            panelHidden: panelHidden,
+            backdrop: SceneBackdrop(
+              scene: step.scene,
+              character: step.character,
+              imageAsset: step.imageAsset,
+              reduceMotion: reduceMotion,
+              tint: story.color,
+            ),
+            hud: _hud(context, state, story, reduceMotion),
+            picture: ScenePicture(
+              scene: step.scene,
+              character: step.character,
+              label:
+                  '${step.scene} scene with ${step.speaker.get(ur)} speaking',
+              imageAsset: step.imageAsset,
+              reduceMotion: reduceMotion,
+              tint: story.color,
+              showWhole: panelHidden,
+              tapHint: panelHidden
+                  ? state.tr(
+                      'Tap to go back to the story',
+                      'کہانی پر واپس جانے کے لیے ٹیپ کریں',
+                    )
+                  : state.tr(
+                      'Tap to see the whole picture',
+                      'پوری تصویر دیکھنے کے لیے ٹیپ کریں',
+                    ),
+              onTap: () => setState(() => panelHidden = !panelHidden),
+            ),
+            panel: _storyPanel(
+              context,
+              state,
+              story,
+              step,
+              isGuide: isGuide,
+              showAnswers: showAnswers,
+              reduceMotion: reduceMotion,
+            ),
+            hiddenBar: _showPanelPill(state),
+            overlays: [
               Positioned.fill(
                 child: CelebrationBurst(
                   burstKey: burstCount == 0 || reduceMotion ? null : burstCount,
@@ -521,116 +524,84 @@ class _SimulationScreenState extends State<SimulationScreen> {
     AppState state,
     LifeScenario story,
     bool reduceMotion,
-  ) => Positioned(
-    top: 0,
-    left: 0,
-    right: 0,
-    child: SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
-        child: Row(
-          children: [
-            HudButton(
-              icon: Icons.close_rounded,
-              tooltip: state.tr('Pause and leave', 'روکیں اور نکلیں'),
-              onPressed: () => _pause(context),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '${story.title.get(state.isUrdu)}  •  ${state.activeStepIndex + 1}/${story.steps.length}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
-                      shadows: [
-                        Shadow(color: Color(0x88000000), blurRadius: 6),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  JourneyProgress(
-                    total: story.steps.length,
-                    current: state.activeStepIndex,
-                    reduceMotion: reduceMotion,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            CoinPill(coins: state.coins, reduceMotion: reduceMotion),
-            const SizedBox(width: 6),
-            HudButton(
-              icon: Icons.lightbulb_outline_rounded,
-              tooltip: state.tr('Hint — 10 coins', 'اشارہ — ۱۰ سکے'),
-              badge: state.isPremium ? '${3 - state.hintsUsed}' : null,
-              onPressed: () async {
-                final message = await state.useHint();
-                if (context.mounted) {
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(SnackBar(content: Text(message)));
-                }
-              },
-            ),
-            const SizedBox(width: 6),
-            HudButton(
-              icon: Icons.help_outline_rounded,
-              tooltip: state.tr('Help', 'مدد'),
-              onPressed: () => showHelpSheet(context),
-            ),
-          ],
+  ) => Padding(
+    padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+    child: Row(
+      children: [
+        HudButton(
+          icon: Icons.close_rounded,
+          tooltip: state.tr('Pause and leave', 'روکیں اور نکلیں'),
+          color: LifeColors.coral,
+          onPressed: () => _pause(context),
         ),
-      ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                MediaQuery.sizeOf(context).width >= 520
+                    ? '${story.title.get(state.isUrdu)}  •  ${state.activeStepIndex + 1}/${story.steps.length}'
+                    : state.tr(
+                        'Scene ${state.activeStepIndex + 1} of ${story.steps.length}',
+                        'منظر ${state.activeStepIndex + 1} / ${story.steps.length}',
+                      ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontFamily: lifeDisplayFont,
+                  color: Colors.white,
+                  fontSize: 15,
+                  height: 1.2,
+                  fontWeight: FontWeight.w800,
+                  shadows: [Shadow(color: Color(0x88000000), blurRadius: 6)],
+                ),
+              ),
+              const SizedBox(height: 4),
+              JourneyProgress(
+                total: story.steps.length,
+                current: state.activeStepIndex,
+                reduceMotion: reduceMotion,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 10),
+        CoinPill(coins: state.coins, reduceMotion: reduceMotion),
+        const SizedBox(width: 6),
+        HudButton(
+          icon: Icons.lightbulb_rounded,
+          tooltip: state.tr('Hint — 10 coins', 'اشارہ — ۱۰ سکے'),
+          color: LifeColors.orange,
+          badge: state.isPremium ? '${3 - state.hintsUsed}' : null,
+          onPressed: () async {
+            final message = await state.useHint();
+            if (context.mounted) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(message)));
+            }
+          },
+        ),
+        const SizedBox(width: 6),
+        HudButton(
+          icon: Icons.support_agent_rounded,
+          tooltip: state.tr('Help', 'مدد'),
+          color: LifeColors.purple,
+          onPressed: () => showHelpSheet(context),
+        ),
+      ],
     ),
   );
 
-  Widget _showPanelPill(AppState state) => Align(
-    alignment: Alignment.bottomCenter,
-    child: SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-        child: Material(
-          color: const Color(0xCC0B1A2E),
-          shape: const StadiumBorder(
-            side: BorderSide(color: Color(0x66FFFFFF), width: 1.2),
-          ),
-          child: InkWell(
-            customBorder: const StadiumBorder(),
-            onTap: () => setState(() => panelHidden = false),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.swipe_rounded, color: Colors.white70),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      state.tr(
-                        'Drag to look around • Tap to continue',
-                        'دیکھنے کے لیے کھینچیں • جاری رکھنے کے لیے ٹیپ کریں',
-                      ),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+  Widget _showPanelPill(AppState state) => Center(
+    child: ChunkyButton(
+      expand: false,
+      color: LifeColors.teal,
+      icon: Icons.menu_book_rounded,
+      label: state.tr('Back to the story', 'کہانی پر واپس'),
+      onPressed: () => setState(() => panelHidden = false),
     ),
   );
 
@@ -638,17 +609,13 @@ class _SimulationScreenState extends State<SimulationScreen> {
     BuildContext context,
     AppState state,
     LifeScenario story,
-    StoryStep step,
-    MediaQueryData media, {
+    StoryStep step, {
     required bool isGuide,
     required bool showAnswers,
     required bool reduceMotion,
   }) {
     final ur = state.isUrdu;
-    final panelDuration = reduceMotion
-        ? Duration.zero
-        : const Duration(milliseconds: 320);
-    final panel = GlassPanel(
+    return GlassPanel(
       padding: EdgeInsets.zero,
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
@@ -710,31 +677,6 @@ class _SimulationScreenState extends State<SimulationScreen> {
                 child: _interaction(context, state, story, step),
               ),
           ],
-        ),
-      ),
-    );
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: 760,
-          maxHeight: media.size.height * .64,
-        ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-            child: AnimatedSlide(
-              offset: panelHidden ? const Offset(0, 1.15) : Offset.zero,
-              duration: panelDuration,
-              curve: Curves.easeOutCubic,
-              child: AnimatedOpacity(
-                opacity: panelHidden ? 0 : 1,
-                duration: panelDuration,
-                child: IgnorePointer(ignoring: panelHidden, child: panel),
-              ),
-            ),
-          ),
         ),
       ),
     );
@@ -1184,11 +1126,18 @@ class _DialogueBubble extends StatelessWidget {
             color: isGuide ? LifeColors.mint : Colors.white,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: isGuide
-                  ? const Color(0xFFB4E3D4)
-                  : const Color(0xFFE6E9ED),
-              width: 2,
+              color: (isGuide ? LifeColors.teal : color).withValues(alpha: .45),
+              width: 2.5,
             ),
+            boxShadow: [
+              BoxShadow(
+                color: (isGuide ? LifeColors.teal : color).withValues(
+                  alpha: .14,
+                ),
+                blurRadius: 12,
+                offset: const Offset(0, 5),
+              ),
+            ],
           ),
           child: SizedBox(width: double.infinity, child: child),
         ),
@@ -1226,15 +1175,17 @@ class _PromptLabel extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 10, left: 4, right: 4),
     child: Row(
       children: [
-        Icon(icon, size: 20, color: LifeColors.tealDark),
+        CandyIcon(icon: icon, color: LifeColors.purple, size: 32),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             text,
             style: const TextStyle(
-              fontWeight: FontWeight.w900,
-              fontSize: 15,
-              color: LifeColors.tealDark,
+              fontFamily: lifeDisplayFont,
+              fontWeight: FontWeight.w800,
+              fontSize: 18,
+              height: 1.2,
+              color: LifeColors.purple,
             ),
           ),
         ),
@@ -1271,21 +1222,48 @@ class _RankTile extends StatelessWidget {
     };
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsetsDirectional.fromSTEB(10, 6, 4, 6),
+      padding: const EdgeInsetsDirectional.fromSTEB(8, 6, 4, 6),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFDDE5E3), width: 2),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: tint(medal, .1), width: 2.5),
+        boxShadow: [
+          BoxShadow(
+            color: medal.withValues(alpha: .25),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 18,
-            backgroundColor: medal,
+          Container(
+            width: 38,
+            height: 38,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [tint(medal, .35), medal],
+              ),
+              border: Border.all(color: Colors.white, width: 3),
+              boxShadow: [
+                BoxShadow(
+                  color: shade(medal, .2).withValues(alpha: .4),
+                  blurRadius: 5,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
             child: Text(
               '$rank',
               style: const TextStyle(
-                fontWeight: FontWeight.w900,
+                fontFamily: lifeDisplayFont,
+                fontWeight: FontWeight.w800,
+                fontSize: 18,
+                height: 1.1,
                 color: LifeColors.navy,
               ),
             ),
@@ -1301,15 +1279,16 @@ class _RankTile extends StatelessWidget {
             tooltip: 'Move up',
             visualDensity: VisualDensity.compact,
             onPressed: canMoveUp ? onMoveUp : null,
-            icon: const Icon(Icons.arrow_upward_rounded),
+            color: LifeColors.blue,
+            icon: const Icon(Icons.arrow_circle_up_rounded, size: 30),
           ),
           IconButton(
             tooltip: 'Move down',
             visualDensity: VisualDensity.compact,
             onPressed: canMoveDown ? onMoveDown : null,
-            icon: const Icon(Icons.arrow_downward_rounded),
+            color: LifeColors.orange,
+            icon: const Icon(Icons.arrow_circle_down_rounded, size: 30),
           ),
-          const Icon(Icons.drag_indicator_rounded, color: LifeColors.hint),
         ],
       ),
     );
@@ -1334,9 +1313,9 @@ class _FeelingPicker extends StatelessWidget {
   final VoidCallback onContinue;
 
   static const _faces = [
-    ('😌', 'Calm', 'پرسکون', .15, Color(0xFF7FD1AE)),
-    ('😐', 'Unsure', 'غیر یقینی', .5, Color(0xFFFFD36E)),
-    ('😟', 'Worried', 'پریشان', .85, Color(0xFFF7A08F)),
+    (FeelingMood.calm, 'Calm', 'پرسکون', .15, Color(0xFF5CCB9A)),
+    (FeelingMood.okay, 'Unsure', 'غیر یقینی', .5, Color(0xFFFFC83D)),
+    (FeelingMood.worried, 'Worried', 'پریشان', .85, Color(0xFFFF8E7A)),
   ];
 
   int get _band => value < .34 ? 0 : (value < .67 ? 1 : 2);
@@ -1368,17 +1347,20 @@ class _FeelingPicker extends StatelessWidget {
                   ),
                   child: child,
                 ),
-                child: Text(
-                  face.$1,
+                child: FeelingFace(
                   key: ValueKey(_band),
-                  style: const TextStyle(fontSize: 64),
+                  mood: face.$1,
+                  color: face.$5,
+                  size: 76,
                 ),
               ),
+              const SizedBox(height: 6),
               Text(
                 isUrdu ? face.$3 : face.$2,
                 style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w900,
+                  fontFamily: lifeDisplayFont,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
               SliderTheme(
@@ -1416,7 +1398,7 @@ class _FeelingPicker extends StatelessWidget {
                         curve: Curves.easeOutBack,
                         child: AnimatedContainer(
                           duration: duration,
-                          padding: const EdgeInsets.all(8),
+                          padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
                             color: selected ? Colors.white : Colors.transparent,
                             shape: BoxShape.circle,
@@ -1425,9 +1407,10 @@ class _FeelingPicker extends StatelessWidget {
                               width: 3,
                             ),
                           ),
-                          child: Text(
-                            item.$1,
-                            style: const TextStyle(fontSize: 28),
+                          child: FeelingFace(
+                            mood: item.$1,
+                            color: item.$5,
+                            size: 38,
                           ),
                         ),
                       ),
@@ -1634,21 +1617,36 @@ class _MicButton extends StatelessWidget {
     }
     return Row(
       children: [
-        Material(
-          color: listening ? LifeColors.coral : LifeColors.purple,
-          shape: const CircleBorder(),
-          elevation: 4,
-          child: InkWell(
-            customBorder: const CircleBorder(),
+        Semantics(
+          button: true,
+          label: label,
+          excludeSemantics: true,
+          child: GestureDetector(
             onTap: onPressed,
-            child: SizedBox(width: 62, height: 62, child: Center(child: icon)),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                CandyIcon(
+                  icon: Icons.circle,
+                  iconColor: Colors.transparent,
+                  color: listening ? LifeColors.coral : LifeColors.pink,
+                  size: 66,
+                ),
+                icon,
+              ],
+            ),
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
             label,
-            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+            style: const TextStyle(
+              fontFamily: lifeDisplayFont,
+              fontWeight: FontWeight.w800,
+              fontSize: 18,
+              height: 1.2,
+            ),
           ),
         ),
       ],
@@ -1724,17 +1722,24 @@ class _CoachingCard extends StatelessWidget {
     final card = Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF0D4),
+        color: const Color(0xFFFFF3DA),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFFFD98A), width: 2),
+        border: Border.all(color: LifeColors.yellow, width: 2.5),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33FFB400),
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const CircleAvatar(
-            radius: 20,
-            backgroundColor: LifeColors.teal,
-            child: Icon(Icons.auto_awesome_rounded, color: LifeColors.yellow),
+          const CandyIcon(
+            icon: Icons.tips_and_updates_rounded,
+            color: LifeColors.orange,
+            size: 42,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1745,7 +1750,13 @@ class _CoachingCard extends StatelessWidget {
                   Directionality.of(context) == TextDirection.rtl
                       ? 'آئیے دوبارہ سوچیں'
                       : 'Let’s think again',
-                  style: const TextStyle(fontWeight: FontWeight.w900),
+                  style: const TextStyle(
+                    fontFamily: lifeDisplayFont,
+                    fontSize: 17,
+                    height: 1.2,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF9A5B00),
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),

@@ -1,20 +1,27 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/life_theme.dart';
 
-/// Frosted cream panel that floats over the scene art.
+/// Darker shade of [color], used for the raised edge of game buttons.
+Color shade(Color color, [double amount = .28]) =>
+    Color.lerp(color, const Color(0xFF0B1A2E), amount)!;
+
+/// Lighter tint of [color], used for the shiny top of game buttons.
+Color tint(Color color, [double amount = .35]) =>
+    Color.lerp(color, Colors.white, amount)!;
+
+/// Warm storybook card that holds the story text and answers.
 class GlassPanel extends StatelessWidget {
   const GlassPanel({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
-    this.radius = 28,
+    this.radius = 30,
     this.color = LifeColors.cream,
-    this.opacity = .9,
+    this.opacity = .97,
   });
 
   final Widget child;
@@ -24,23 +31,108 @@ class GlassPanel extends StatelessWidget {
   final double opacity;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(radius),
-    child: BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: opacity),
-          borderRadius: BorderRadius.circular(radius),
-          border: Border.all(color: Colors.white.withValues(alpha: .7)),
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: opacity),
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: Colors.white, width: 3),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x40000000),
+          blurRadius: 24,
+          offset: Offset(0, 10),
         ),
-        child: Padding(padding: padding, child: child),
-      ),
+      ],
+    ),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(radius - 3),
+      child: Padding(padding: padding, child: child),
     ),
   );
 }
 
-/// Round translucent button used in the scene HUD.
+/// A round, glossy "candy" badge with an icon: the house style for every
+/// icon in the story player, so icons read as toys rather than system UI.
+class CandyIcon extends StatelessWidget {
+  const CandyIcon({
+    super.key,
+    required this.icon,
+    this.color = LifeColors.teal,
+    this.size = 44,
+    this.iconColor = Colors.white,
+    this.border = true,
+  });
+
+  final IconData icon;
+  final Color color;
+  final double size;
+  final Color iconColor;
+  final bool border;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [tint(color, .25), color, shade(color, .12)],
+        stops: const [0, .55, 1],
+      ),
+      border: border
+          ? Border.all(color: Colors.white, width: size * .07)
+          : null,
+      boxShadow: [
+        BoxShadow(
+          color: shade(color, .3).withValues(alpha: .45),
+          blurRadius: size * .2,
+          offset: Offset(0, size * .1),
+        ),
+      ],
+    ),
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        // Shine on the top of the bubble.
+        Positioned(
+          top: size * .1,
+          left: size * .2,
+          right: size * .2,
+          height: size * .24,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(size),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.white.withValues(alpha: .55),
+                  Colors.white.withValues(alpha: 0),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Icon(
+          icon,
+          size: size * .5,
+          color: iconColor,
+          shadows: [
+            Shadow(
+              color: shade(color, .5).withValues(alpha: .5),
+              offset: const Offset(0, 1.5),
+              blurRadius: 2,
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+/// Round candy button used in the top bar of a scene.
 class HudButton extends StatelessWidget {
   const HudButton({
     super.key,
@@ -48,39 +140,106 @@ class HudButton extends StatelessWidget {
     required this.tooltip,
     required this.onPressed,
     this.badge,
+    this.color = LifeColors.teal,
   });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
   final String? badge;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final button = Material(
-      color: const Color(0x660B1A2E),
-      shape: const CircleBorder(
-        side: BorderSide(color: Color(0x55FFFFFF), width: 1.2),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: IconButton(
-        tooltip: tooltip,
-        onPressed: onPressed,
-        icon: Icon(icon, color: Colors.white),
+    Widget button = Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        excludeSemantics: true,
+        child: _Pressable(
+          onTap: onPressed,
+          child: CandyIcon(icon: icon, color: color, size: 46),
+        ),
       ),
     );
-    if (badge == null) return button;
-    return Badge(
-      label: Text(badge!),
-      backgroundColor: LifeColors.yellow,
-      textColor: LifeColors.navy,
-      offset: const Offset(-2, 2),
-      child: button,
-    );
+    if (badge != null) {
+      button = Stack(
+        clipBehavior: Clip.none,
+        children: [
+          button,
+          Positioned(
+            right: -4,
+            top: -4,
+            child: IgnorePointer(
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 22),
+                height: 22,
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: LifeColors.pink,
+                  borderRadius: BorderRadius.circular(99),
+                  border: Border.all(color: Colors.white, width: 2),
+                ),
+                child: Text(
+                  badge!,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w900,
+                    height: 1,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    return button;
   }
 }
 
-/// Chunky, game-style button with a raised edge that presses down.
+/// Squashes a little while pressed, like a soft toy.
+class _Pressable extends StatefulWidget {
+  const _Pressable({required this.child, required this.onTap});
+  final Widget child;
+  final VoidCallback? onTap;
+
+  @override
+  State<_Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<_Pressable> {
+  bool _down = false;
+
+  void _set(bool value) {
+    if (widget.onTap == null || _down == value) return;
+    setState(() => _down = value);
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTapDown: (_) => _set(true),
+    onTapUp: (_) => _set(false),
+    onTapCancel: () => _set(false),
+    onTap: widget.onTap == null
+        ? null
+        : () {
+            HapticFeedback.lightImpact();
+            widget.onTap!();
+          },
+    child: AnimatedScale(
+      scale: _down ? .88 : 1,
+      duration: const Duration(milliseconds: 90),
+      child: widget.child,
+    ),
+  );
+}
+
+/// Chunky, glossy game button with a raised edge that presses down.
 class ChunkyButton extends StatefulWidget {
   const ChunkyButton({
     super.key,
@@ -108,11 +267,8 @@ class ChunkyButton extends StatefulWidget {
 class _ChunkyButtonState extends State<ChunkyButton> {
   bool _down = false;
 
-  static const _edge = 5.0;
-
-  Color get _edgeColor =>
-      widget.edgeColor ??
-      Color.lerp(widget.color, const Color(0xFF0B1A2E), .35)!;
+  static const _edge = 6.0;
+  static const _radius = 26.0;
 
   void _set(bool value) {
     if (widget.onPressed == null || _down == value) return;
@@ -123,13 +279,24 @@ class _ChunkyButtonState extends State<ChunkyButton> {
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null;
     final face = enabled ? widget.color : const Color(0xFFCBD2D9);
-    final edge = enabled ? _edgeColor : const Color(0xFFA9B2BC);
+    final edge = enabled
+        ? (widget.edgeColor ?? shade(widget.color, .3))
+        : const Color(0xFFA9B2BC);
+    final ink = enabled ? widget.foreground : const Color(0xFF6B7785);
     final content = Row(
       mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (widget.icon != null) ...[
-          Icon(widget.icon, color: widget.foreground, size: 24),
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white.withValues(alpha: .28),
+            ),
+            child: Icon(widget.icon, color: ink, size: 21),
+          ),
           const SizedBox(width: 10),
         ],
         Flexible(
@@ -137,10 +304,19 @@ class _ChunkyButtonState extends State<ChunkyButton> {
             widget.label,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: widget.foreground,
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
-              letterSpacing: .2,
+              fontFamily: lifeDisplayFont,
+              color: ink,
+              fontSize: 20,
+              height: 1.15,
+              fontWeight: FontWeight.w800,
+              shadows: enabled
+                  ? [
+                      Shadow(
+                        color: shade(face, .45).withValues(alpha: .45),
+                        offset: const Offset(0, 1.5),
+                      ),
+                    ]
+                  : null,
             ),
           ),
         ),
@@ -165,31 +341,54 @@ class _ChunkyButtonState extends State<ChunkyButton> {
           padding: EdgeInsets.only(bottom: _down ? 0 : _edge),
           decoration: BoxDecoration(
             color: edge,
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(_radius),
             boxShadow: [
               if (!_down && enabled)
                 BoxShadow(
                   color: edge.withValues(alpha: .35),
-                  blurRadius: 14,
-                  offset: const Offset(0, 8),
+                  blurRadius: 16,
+                  offset: const Offset(0, 9),
                 ),
             ],
           ),
           child: Container(
             constraints: const BoxConstraints(minHeight: 58),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             decoration: BoxDecoration(
-              color: face,
-              borderRadius: BorderRadius.circular(22),
-              gradient: enabled
-                  ? LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color.lerp(face, Colors.white, .18)!, face],
-                    )
-                  : null,
+              borderRadius: BorderRadius.circular(_radius),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: .55),
+                width: 2,
+              ),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [tint(face, .22), face],
+              ),
             ),
-            child: content,
+            child: Stack(
+              children: [
+                // Glossy stripe across the top half.
+                Positioned(
+                  left: 14,
+                  right: 14,
+                  top: 5,
+                  height: 14,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(99),
+                      color: Colors.white.withValues(alpha: enabled ? .28 : .2),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 12,
+                  ),
+                  child: content,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -197,7 +396,8 @@ class _ChunkyButtonState extends State<ChunkyButton> {
   }
 }
 
-/// Journey bar: one segment per step, with a star waiting at the end.
+/// Journey track: a fat candy bar that fills up as the story goes on, with
+/// a glowing star buddy at the current spot and a trophy at the end.
 class JourneyProgress extends StatelessWidget {
   const JourneyProgress({
     super.key,
@@ -213,55 +413,126 @@ class JourneyProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final done = current >= total - 1;
+    final fraction = total <= 1 ? 1.0 : (current / (total - 1)).clamp(0, 1);
+    final duration = reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 450);
     return Row(
       children: [
         Expanded(
-          child: Row(
-            children: List.generate(total, (index) {
-              final filled = index <= current;
-              final active = index == current;
-              return Expanded(
-                child: AnimatedContainer(
-                  duration: reduceMotion
-                      ? Duration.zero
-                      : const Duration(milliseconds: 350),
-                  curve: Curves.easeOutCubic,
-                  height: active ? 9 : 7,
-                  margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                  decoration: BoxDecoration(
-                    color: filled
-                        ? (active ? LifeColors.yellow : LifeColors.teal)
-                        : Colors.white.withValues(alpha: .35),
-                    borderRadius: BorderRadius.circular(99),
-                    boxShadow: [
-                      if (active)
-                        BoxShadow(
-                          color: LifeColors.yellow.withValues(alpha: .7),
-                          blurRadius: 8,
+          child: SizedBox(
+            height: 26,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                const knob = 26.0;
+                final width = constraints.maxWidth;
+                final travel = math.max(0.0, width - knob);
+                return Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.centerLeft,
+                  children: [
+                    Container(
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .35),
+                        borderRadius: BorderRadius.circular(99),
+                        border: Border.all(color: Colors.white, width: 2),
+                      ),
+                    ),
+                    AnimatedContainer(
+                      duration: duration,
+                      curve: Curves.easeOutCubic,
+                      height: 14,
+                      width: knob / 2 + travel * fraction,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(99),
+                        border: Border.all(color: Colors.white, width: 2),
+                        gradient: const LinearGradient(
+                          colors: [LifeColors.yellow, LifeColors.orange],
                         ),
-                    ],
-                  ),
-                ),
-              );
-            }),
+                      ),
+                    ),
+                    // One little dot for each scene.
+                    for (var i = 1; i < total - 1; i++)
+                      Positioned(
+                        left: knob / 2 + travel * i / (total - 1) - 2,
+                        child: Container(
+                          width: 4,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: i <= current
+                                ? Colors.white
+                                : Colors.white.withValues(alpha: .7),
+                          ),
+                        ),
+                      ),
+                    AnimatedPositioned(
+                      duration: duration,
+                      curve: Curves.easeOutCubic,
+                      left: travel * fraction,
+                      child: const CandyIcon(
+                        icon: Icons.star_rounded,
+                        color: LifeColors.gold,
+                        size: knob,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
         const SizedBox(width: 6),
         AnimatedScale(
-          scale: done ? 1.25 : 1,
-          duration: reduceMotion
-              ? Duration.zero
-              : const Duration(milliseconds: 400),
+          scale: done ? 1.15 : 1,
+          duration: duration,
           curve: Curves.easeOutBack,
-          child: Icon(
-            Icons.star_rounded,
-            size: 22,
-            color: done ? LifeColors.yellow : Colors.white70,
+          child: CandyIcon(
+            icon: Icons.emoji_events_rounded,
+            color: done ? LifeColors.orange : const Color(0xFF9AA8B8),
+            size: 30,
           ),
         ),
       ],
     );
   }
+}
+
+/// A shiny gold coin drawn in code.
+class GoldCoin extends StatelessWidget {
+  const GoldCoin({super.key, this.size = 26});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: const RadialGradient(
+        center: Alignment(-.35, -.4),
+        colors: [Color(0xFFFFF1A8), LifeColors.yellow, Color(0xFFE09A00)],
+        stops: [0, .55, 1],
+      ),
+      border: Border.all(color: const Color(0xFFC98400), width: size * .07),
+    ),
+    alignment: Alignment.center,
+    child: Container(
+      width: size * .62,
+      height: size * .62,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: const Color(0xFFE6A300), width: size * .05),
+      ),
+      alignment: Alignment.center,
+      child: Icon(
+        Icons.star_rounded,
+        size: size * .46,
+        color: const Color(0xFFC98400),
+      ),
+    ),
+  );
 }
 
 /// Coin counter that bumps when the number changes.
@@ -276,20 +547,24 @@ class CoinPill extends StatelessWidget {
     label: '$coins practice coins',
     excludeSemantics: true,
     child: Container(
-      padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
+      height: 40,
+      padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
       decoration: BoxDecoration(
-        color: const Color(0x660B1A2E),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: const Color(0x55FFFFFF), width: 1.2),
+        border: Border.all(color: LifeColors.yellow, width: 2.5),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 8,
+            offset: Offset(0, 3),
+          ),
+        ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const CircleAvatar(
-            radius: 12,
-            backgroundColor: LifeColors.yellow,
-            child: Icon(Icons.toll_rounded, size: 16, color: Color(0xFF8A5A00)),
-          ),
+          const GoldCoin(size: 28),
           const SizedBox(width: 6),
           AnimatedSwitcher(
             duration: reduceMotion
@@ -306,9 +581,11 @@ class CoinPill extends StatelessWidget {
               '$coins',
               key: ValueKey(coins),
               style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w900,
-                fontSize: 15,
+                fontFamily: lifeDisplayFont,
+                color: Color(0xFF8A5A00),
+                fontWeight: FontWeight.w800,
+                fontSize: 18,
+                height: 1.1,
               ),
             ),
           ),
@@ -318,7 +595,7 @@ class CoinPill extends StatelessWidget {
   );
 }
 
-/// Name tag for whoever is talking. Dost gets a glowing sparkle.
+/// Name tag for whoever is talking. Dost gets a glowing sparkle badge.
 class SpeakerPlate extends StatelessWidget {
   const SpeakerPlate({
     super.key,
@@ -334,61 +611,96 @@ class SpeakerPlate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final plateColor = isGuide ? LifeColors.teal : color;
-    return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(5, 5, 14, 5),
-      decoration: BoxDecoration(
-        color: plateColor,
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: Colors.white, width: 2.5),
-        boxShadow: [
-          BoxShadow(
-            color: plateColor.withValues(alpha: .45),
-            blurRadius: isGuide ? 16 : 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CircleAvatar(
-            radius: 14,
-            backgroundColor: Colors.white,
-            child: isGuide
-                ? const Icon(
-                    Icons.auto_awesome_rounded,
-                    size: 17,
-                    color: LifeColors.teal,
-                  )
-                : Text(
-                    name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-                    style: TextStyle(
-                      color: plateColor,
-                      fontWeight: FontWeight.w900,
-                    ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        isGuide
+            ? const CandyIcon(
+                icon: Icons.auto_awesome_rounded,
+                color: LifeColors.teal,
+                size: 40,
+              )
+            : Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [tint(plateColor, .25), plateColor],
                   ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            name,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
-              fontSize: 15,
+                  border: Border.all(color: Colors.white, width: 3),
+                  boxShadow: [
+                    BoxShadow(
+                      color: plateColor.withValues(alpha: .4),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Text(
+                  name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+                  style: const TextStyle(
+                    fontFamily: lifeDisplayFont,
+                    color: Colors.white,
+                    fontSize: 19,
+                    height: 1.1,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+        Transform.translate(
+          offset: const Offset(-6, 0),
+          child: Container(
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 4, 14, 4),
+            decoration: BoxDecoration(
+              color: plateColor,
+              borderRadius: const BorderRadiusDirectional.horizontal(
+                end: Radius.circular(99),
+              ),
+              border: Border.all(color: Colors.white, width: 2.5),
+              boxShadow: [
+                BoxShadow(
+                  color: plateColor.withValues(alpha: .35),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Text(
+              name,
+              style: const TextStyle(
+                fontFamily: lifeDisplayFont,
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 16,
+                height: 1.25,
+              ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
 enum ChoiceTileState { idle, correct, wrong, used }
 
-/// A big tappable answer card with a letter badge.
+/// Colour for each answer letter, so A, B, C and D feel like different
+/// game pieces.
+Color letterColor(String letter) => switch (letter) {
+  'A' => LifeColors.blue,
+  'B' => LifeColors.orange,
+  'C' => LifeColors.lilac,
+  _ => LifeColors.pink,
+};
+
+/// A big tappable answer card with a coloured letter bubble.
 ///
-/// It turns green and bounces when right, and gives a gentle shake and
-/// a refresh mark when the child should think again.
+/// It turns green with a star and bounces when right, and gives a gentle
+/// shake and a refresh mark when the child should think again.
 class ChoiceTile extends StatelessWidget {
   const ChoiceTile({
     super.key,
@@ -407,6 +719,7 @@ class ChoiceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = letterColor(letter);
     final (Color face, Color edge, Color badge, Color ink) = switch (state) {
       ChoiceTileState.correct => (
         const Color(0xFFE3F7EA),
@@ -428,67 +741,62 @@ class ChoiceTile extends StatelessWidget {
       ),
       ChoiceTileState.idle => (
         Colors.white,
-        const Color(0xFFD9E7E4),
-        LifeColors.teal,
+        tint(accent, .45),
+        accent,
         LifeColors.navy,
       ),
     };
+    final duration = reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 220);
     Widget tile = AnimatedContainer(
-      duration: reduceMotion
-          ? Duration.zero
-          : const Duration(milliseconds: 220),
+      duration: duration,
       curve: Curves.easeOutCubic,
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.only(bottom: 5),
       decoration: BoxDecoration(
         color: edge,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: edge.withValues(alpha: .3),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: AnimatedContainer(
-        duration: reduceMotion
-            ? Duration.zero
-            : const Duration(milliseconds: 220),
-        padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 14, 12),
+        duration: duration,
+        padding: const EdgeInsetsDirectional.fromSTEB(10, 10, 14, 10),
         decoration: BoxDecoration(
           color: face,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: edge, width: 2),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: edge, width: 2.5),
         ),
         child: Row(
           children: [
-            AnimatedContainer(
-              duration: reduceMotion
-                  ? Duration.zero
-                  : const Duration(milliseconds: 220),
-              width: 38,
-              height: 38,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: badge, shape: BoxShape.circle),
-              child: switch (state) {
-                ChoiceTileState.correct => const Icon(
-                  Icons.check_rounded,
-                  color: Colors.white,
-                ),
-                ChoiceTileState.wrong || ChoiceTileState.used => const Icon(
-                  Icons.refresh_rounded,
-                  color: Colors.white,
-                ),
-                ChoiceTileState.idle => Text(
-                  letter,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              },
-            ),
+            switch (state) {
+              ChoiceTileState.correct => CandyIcon(
+                icon: Icons.star_rounded,
+                color: badge,
+                size: 42,
+              ),
+              ChoiceTileState.wrong || ChoiceTileState.used => CandyIcon(
+                icon: Icons.refresh_rounded,
+                color: badge,
+                size: 42,
+              ),
+              ChoiceTileState.idle => _LetterBubble(
+                letter: letter,
+                color: badge,
+              ),
+            },
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 text,
                 style: TextStyle(
                   color: ink,
-                  fontSize: 16.5,
+                  fontSize: 17,
                   height: 1.3,
                   fontWeight: FontWeight.w800,
                 ),
@@ -502,7 +810,7 @@ class ChoiceTile extends StatelessWidget {
       type: MaterialType.transparency,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(24),
         child: tile,
       ),
     );
@@ -529,6 +837,48 @@ class ChoiceTile extends StatelessWidget {
       child: tile,
     );
   }
+}
+
+class _LetterBubble extends StatelessWidget {
+  const _LetterBubble({required this.letter, required this.color});
+  final String letter;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 42,
+    height: 42,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [tint(color, .25), color],
+      ),
+      border: Border.all(color: Colors.white, width: 3),
+      boxShadow: [
+        BoxShadow(
+          color: color.withValues(alpha: .45),
+          blurRadius: 6,
+          offset: const Offset(0, 3),
+        ),
+      ],
+    ),
+    child: Text(
+      letter,
+      style: TextStyle(
+        fontFamily: lifeDisplayFont,
+        color: Colors.white,
+        fontSize: 21,
+        height: 1.15,
+        fontWeight: FontWeight.w800,
+        shadows: [
+          Shadow(color: shade(color, .5), offset: const Offset(0, 1.5)),
+        ],
+      ),
+    ),
+  );
 }
 
 /// A sticker-style tile that can be switched on and off.
@@ -562,25 +912,25 @@ class ToggleTile extends StatelessWidget {
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(22),
           onTap: () {
             HapticFeedback.selectionClick();
             onChanged(!selected);
           },
           child: AnimatedContainer(
             duration: duration,
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
             decoration: BoxDecoration(
               color: selected ? const Color(0xFFE3F7EA) : Colors.white,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(22),
               border: Border.all(
                 color: selected ? LifeColors.green : const Color(0xFFDDE5E3),
-                width: 2,
+                width: 2.5,
               ),
               boxShadow: [
                 BoxShadow(
                   color: (selected ? LifeColors.green : LifeColors.navy)
-                      .withValues(alpha: selected ? .22 : .06),
+                      .withValues(alpha: selected ? .25 : .07),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -589,27 +939,23 @@ class ToggleTile extends StatelessWidget {
             child: Row(
               children: [
                 AnimatedScale(
-                  scale: selected ? 1.12 : 1,
+                  scale: selected ? 1.08 : 1,
                   duration: duration,
                   curve: Curves.easeOutBack,
-                  child: AnimatedContainer(
-                    duration: duration,
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: selected ? LifeColors.green : Colors.white,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: selected
-                            ? LifeColors.green
-                            : const Color(0xFFB9C6C3),
-                        width: 2,
-                      ),
-                    ),
-                    child: selected
-                        ? Icon(icon, size: 20, color: Colors.white)
-                        : null,
-                  ),
+                  child: selected
+                      ? CandyIcon(icon: icon, color: LifeColors.green, size: 38)
+                      : Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF3F6F5),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: const Color(0xFFC4D0CD),
+                              width: 2.5,
+                            ),
+                          ),
+                        ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -619,7 +965,7 @@ class ToggleTile extends StatelessWidget {
                       Text(
                         text,
                         style: const TextStyle(
-                          fontSize: 16,
+                          fontSize: 16.5,
                           fontWeight: FontWeight.w800,
                           height: 1.3,
                         ),
@@ -631,6 +977,7 @@ class ToggleTile extends StatelessWidget {
                             subtitle!,
                             style: const TextStyle(
                               fontSize: 13,
+                              fontWeight: FontWeight.w600,
                               color: LifeColors.hint,
                             ),
                           ),
@@ -638,6 +985,12 @@ class ToggleTile extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (selected)
+                  const Icon(
+                    Icons.star_rounded,
+                    color: LifeColors.gold,
+                    size: 22,
+                  ),
               ],
             ),
           ),
@@ -864,30 +1217,36 @@ class FloatingReward extends StatelessWidget {
         ),
       ),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.fromLTRB(6, 6, 18, 6),
         decoration: BoxDecoration(
-          color: LifeColors.yellow,
           borderRadius: BorderRadius.circular(99),
-          border: Border.all(color: Colors.white, width: 3),
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFFE27A), LifeColors.gold],
+          ),
+          border: Border.all(color: Colors.white, width: 3.5),
           boxShadow: const [
             BoxShadow(
               color: Color(0x55000000),
-              blurRadius: 12,
-              offset: Offset(0, 5),
+              blurRadius: 14,
+              offset: Offset(0, 6),
             ),
           ],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.star_rounded, color: Color(0xFF8A5A00)),
-            const SizedBox(width: 4),
+            const GoldCoin(size: 34),
+            const SizedBox(width: 8),
             Text(
               label,
               style: const TextStyle(
-                color: LifeColors.navy,
-                fontSize: 20,
-                fontWeight: FontWeight.w900,
+                fontFamily: lifeDisplayFont,
+                color: Color(0xFF6B4300),
+                fontSize: 24,
+                height: 1.1,
+                fontWeight: FontWeight.w800,
               ),
             ),
           ],
@@ -895,6 +1254,123 @@ class FloatingReward extends StatelessWidget {
       ),
     ),
   );
+}
+
+enum FeelingMood { calm, okay, worried }
+
+/// A friendly round face drawn in code (no emoji font needed), used by the
+/// "how do you feel" step.
+class FeelingFace extends StatelessWidget {
+  const FeelingFace({
+    super.key,
+    required this.mood,
+    required this.color,
+    this.size = 56,
+  });
+
+  final FeelingMood mood;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [tint(color, .3), color],
+      ),
+      border: Border.all(color: Colors.white, width: size * .06),
+      boxShadow: [
+        BoxShadow(
+          color: color.withValues(alpha: .45),
+          blurRadius: size * .18,
+          offset: Offset(0, size * .08),
+        ),
+      ],
+    ),
+    child: CustomPaint(painter: _FacePainter(mood)),
+  );
+}
+
+class _FacePainter extends CustomPainter {
+  const _FacePainter(this.mood);
+  final FeelingMood mood;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final ink = Paint()
+      ..color = const Color(0xFF2B2140)
+      ..style = PaintingStyle.fill;
+    final line = Paint()
+      ..color = const Color(0xFF2B2140)
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = w * .065;
+    final eyeY = w * .42;
+    final eyeR = w * .065;
+    if (mood == FeelingMood.calm) {
+      // Relaxed closed eyes.
+      for (final x in [w * .33, w * .67]) {
+        canvas.drawArc(
+          Rect.fromCenter(
+            center: Offset(x, eyeY),
+            width: w * .16,
+            height: w * .12,
+          ),
+          math.pi,
+          math.pi,
+          false,
+          line,
+        );
+      }
+    } else {
+      for (final x in [w * .34, w * .66]) {
+        canvas.drawCircle(Offset(x, eyeY), eyeR, ink);
+        canvas.drawCircle(
+          Offset(x - eyeR * .35, eyeY - eyeR * .35),
+          eyeR * .35,
+          Paint()..color = Colors.white,
+        );
+      }
+    }
+    // Rosy cheeks.
+    final cheek = Paint()..color = const Color(0x66FF6F91);
+    canvas.drawCircle(Offset(w * .22, w * .6), w * .07, cheek);
+    canvas.drawCircle(Offset(w * .78, w * .6), w * .07, cheek);
+    final mouth = Path();
+    switch (mood) {
+      case FeelingMood.calm:
+        mouth
+          ..moveTo(w * .32, w * .62)
+          ..quadraticBezierTo(w * .5, w * .8, w * .68, w * .62);
+      case FeelingMood.okay:
+        mouth
+          ..moveTo(w * .36, w * .68)
+          ..lineTo(w * .64, w * .68);
+      case FeelingMood.worried:
+        mouth
+          ..moveTo(w * .34, w * .74)
+          ..quadraticBezierTo(w * .5, w * .6, w * .66, w * .74);
+        // Worried eyebrows.
+        canvas.drawLine(
+          Offset(w * .24, w * .3),
+          Offset(w * .4, w * .26),
+          line..strokeWidth = w * .05,
+        );
+        canvas.drawLine(Offset(w * .76, w * .3), Offset(w * .6, w * .26), line);
+        line.strokeWidth = w * .065;
+    }
+    canvas.drawPath(mouth, line);
+  }
+
+  @override
+  bool shouldRepaint(covariant _FacePainter oldDelegate) =>
+      oldDelegate.mood != mood;
 }
 
 /// Large circle that slowly grows and shrinks to pace calm breathing.
