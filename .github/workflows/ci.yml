@@ -17,3 +17,24 @@ jobs:
       - run: dart format --set-exit-if-changed .
       - run: flutter analyze
       - run: flutter test
+
+  apk:
+    # Builds a debug APK to try on a phone. Runs on its own, so it does not
+    # wait for the analyzer or tests to pass. Uses the default debug key only.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lifeiq-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 14
