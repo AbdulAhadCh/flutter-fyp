@@ -47,7 +47,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('scene art fills the whole screen', (tester) async {
+  testWidgets('scene art stays still and fits the phone', (tester) async {
     _phone(tester);
     final state = AppState();
     await state.load();
@@ -56,7 +56,15 @@ void main() {
     await tester.pumpWidget(_app(state, '/story'));
     await tester.pumpAndSettle();
 
+    // The soft backdrop fills the screen behind everything.
     expect(tester.getSize(find.byType(SceneBackdrop)), const Size(390, 844));
+    // The sharp picture is fully on screen and wide enough to read.
+    final picture = tester.getRect(find.byType(ScenePicture));
+    expect(picture.left, greaterThanOrEqualTo(0));
+    expect(picture.right, lessThanOrEqualTo(390));
+    expect(picture.top, greaterThanOrEqualTo(0));
+    expect(picture.width, greaterThan(340));
+    expect(picture.height, greaterThan(180));
     // The top bar stays pinned to the top of the screen.
     expect(
       tester.getCenter(find.byTooltip('Pause and leave')).dy,
@@ -113,13 +121,18 @@ void main() {
     await tester.pumpWidget(_app(state, '/story'));
     await tester.pumpAndSettle();
 
-    await tester.tapAt(const Offset(195, 200));
+    final before = tester.getSize(find.byType(ScenePicture));
+    await tester.tap(find.byType(ScenePicture));
     await tester.pumpAndSettle();
-    expect(find.text('Drag to look around • Tap to continue'), findsOneWidget);
+    expect(find.text('Back to the story'), findsOneWidget);
+    // The whole 3:2 picture is now shown, larger than before.
+    final whole = tester.getSize(find.byType(ScenePicture));
+    expect(whole.width, greaterThanOrEqualTo(before.width - 1));
+    expect((whole.width - 8) / (whole.height - 8), closeTo(1.5, .02));
 
-    await tester.tap(find.text('Drag to look around • Tap to continue'));
+    await tester.tap(find.text('Back to the story'));
     await tester.pumpAndSettle();
-    expect(find.text('Drag to look around • Tap to continue'), findsNothing);
+    expect(find.text('Back to the story'), findsNothing);
   });
 
   testWidgets('every story step renders on a small phone without errors', (
@@ -144,9 +157,7 @@ void main() {
     }
   });
 
-  testWidgets('story intro shows full-screen cover and a start button', (
-    tester,
-  ) async {
+  testWidgets('story intro shows the cover and a start button', (tester) async {
     _phone(tester, size: const Size(360, 640));
     final state = AppState();
     await state.load();
@@ -155,8 +166,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.getSize(find.byType(SceneBackdrop)), const Size(360, 640));
+    expect(tester.getRect(find.byType(ScenePicture)).bottom, lessThan(640));
     expect(tester.getCenter(find.byTooltip('Back')).dy, lessThan(80));
-    await tester.ensureVisible(find.text('Start story'));
+    // The start button is always on screen without scrolling.
+    expect(tester.getRect(find.text('Start story')).bottom, lessThan(640));
     await tester.tap(find.text('Start story'));
     await tester.pumpAndSettle();
     expect(state.activeScenarioId, 's1');
@@ -215,4 +228,45 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
+
+  for (final size in const [
+    Size(320, 568),
+    Size(360, 640),
+    Size(412, 915),
+    Size(800, 1280),
+    Size(915, 412),
+  ]) {
+    testWidgets(
+      'scenes fit a ${size.width.toInt()}x${size.height.toInt()} screen',
+      (tester) async {
+        _phone(tester, size: size);
+        final state = AppState();
+        await state.load();
+        state.reduceMotion = true;
+        await state.activatePremium();
+        for (final story in expandedScenarios.take(3)) {
+          for (final step in story.steps) {
+            await state.startAtStep(story.id, step.id);
+            await tester.pumpWidget(_app(state, '/story'));
+            await tester.pumpAndSettle();
+            expect(
+              tester.takeException(),
+              isNull,
+              reason: '${story.id} ${step.id}',
+            );
+            final picture = find.byType(ScenePicture);
+            expect(picture, findsOneWidget);
+            final rect = tester.getRect(picture);
+            expect(rect.left, greaterThanOrEqualTo(0));
+            expect(rect.right, lessThanOrEqualTo(size.width));
+            expect(
+              rect.height,
+              greaterThan(100),
+              reason: '${story.id} ${step.id}',
+            );
+          }
+        }
+      },
+    );
+  }
 }
